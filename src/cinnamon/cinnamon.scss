@@ -1,0 +1,83 @@
+// Monbothemesamer : retouches Cinnamon, ajoutées après Mint-Y-Dark recoloré
+// (voir make-theme.py), donc ces règles l'emportent sur celles d'origine.
+@import "../_monbo-palette.scss";
+
+$gap: 6px;          // espace autour du panneau flottant
+$radius: 14px;      // menus et dialogues
+$radius_item: 9px;  // éléments survolés ou sélectionnés
+$edge: 1px solid transparentize($monbo_accent, .88);
+
+// Panneau flottant. Cinnamon ignore la marge du bas, donc le fond est un SVG
+// (généré par make-theme.py) dont le pourtour est transparent : le panneau occupe
+// toute la largeur, mais semble détaché du bord. Le retrait est pris sur sa hauteur.
+// Une seule découpe pour les 4 côtés (retrait + rayon) : Cinnamon confond celles de
+// gauche et du haut. Le panneau doit donc faire au moins 36px (40 par défaut).
+$round: 12px;       // avec $gap, à garder en phase avec make-theme.py
+
+.panel-top, .panel-bottom, .panel-left, .panel-right {
+  background-color: transparent;
+  color: $monbo_fg;
+  box-shadow: none;
+}
+.panel-top {
+  border-image: url("monbo-assets/panel-top.svg") 18;
+  padding: $gap ($gap + $round / 2) 0;
+}
+.panel-bottom {
+  border-image: url("monbo-assets/panel-bottom.svg") 18;
+  padding: 0 ($gap + $round / 2) $gap;
+}
+.panel-left {
+  border-image: url("monbo-assets/panel-left.svg") 18;
+  padding: ($gap + $round / 2) 0 ($gap + $round / 2) $gap;
+}
+.panel-right {
+  border-image: url("monbo-assets/panel-right.svg") 18;
+  padding: ($gap + $round / 2) $gap ($gap + $round / 2) 0;
+}
+
+.applet-box, .panel-launchers .launcher { border-radius: $radius_item; }
+
+// Menus
+.menu {
+  border: $edge;
+  border-radius: $radius;
+}
+.menu-top, .menu-bottom, .menu-left, .menu-right {
+  border-radius: $radius;
+  margin: $gap;
+}
+.menu-favorites-box { border-radius: $radius_item; }
+.menu-favorites-button:hover,
+.menu-application-button-selected,
+.menu-category-button-selected,
+.menu-category-button:hover { border-radius: $radius_item; }
+.popup-menu-item:active {
+  background-color: transparentize($monbo_accent, .82);
+}
+.appmenu-sidebar,
+.menu-top .appmenu-sidebar,
+.menu-bottom .appmenu-sidebar,
+.menu-left .appmenu-sidebar,
+.menu-right .appmenu-sidebar { border-radius: $radius 0 0 $radius; }
+
+// Infobulles et aperçus de fenêtres
+#Tooltip {
+  background-color: lighten($monbo_surface, 3%);
+  color: $monbo_fg;
+  border: $edge;
+  border-radius: $radius_item;
+  padding: 8px 12px;
+}
+.window-list-preview,
+.grouped-window-list-thumbnail-menu {
+  border: $edge;
+  border-radius: $radius;
+}
+.grouped-window-list-thumbnail-menu .item-box { border-radius: $radius_item; }
+
+// Alt-Tab et boutons
+.switcher-list { border: $edge; border-radius: $radius; }
+.switcher-list .item-box { border-radius: $radius_item; }
+.sound-button, .notification-button, .notification-icon-button,
+.dialog .dialog-button { border-radius: $radius_item; }

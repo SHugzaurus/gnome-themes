@@ -106,7 +106,9 @@ def copy_base(out):
     index = (PAPIRUS_DARK / "index.theme").read_text()
     index = re.sub(r"^Name=.*$", f"Name={NAME}", index, count=1, flags=re.M)
     index = re.sub(r"^Comment=.*$", "Comment=Papirus-Dark dérivé vers la sauge", index, count=1, flags=re.M)
-    index = re.sub(r"^Inherits=.*$", "Inherits=Adwaita,hicolor", index, count=1, flags=re.M)
+    # sous Mint, Mint-Y fournit les icônes maison absentes de Papirus
+    parents = "Mint-Y,Adwaita,hicolor" if Path("/usr/share/icons/Mint-Y").is_dir() else "Adwaita,hicolor"
+    index = re.sub(r"^Inherits=.*$", f"Inherits={parents}", index, count=1, flags=re.M)
     index = re.sub(r"^FollowsColorScheme=.*\n", "", index, flags=re.M)
     (out / "index.theme").write_text(index)
     (out / "icon-theme.cache").unlink(missing_ok=True)
