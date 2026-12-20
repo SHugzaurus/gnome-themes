@@ -73,7 +73,7 @@ python3 -I "$ROOT/src/sonora/make-theme.py" "$BUILD/sonora"
 # palette du terminal Ptyxis
 python3 -I "$ROOT/src/ptyxis/make-palette.py" "$BUILD/ptyxis/$NAME.palette"
 
-# icônes : Papirus-Dark dérivé vers la sauge (~20 s)
+# icônes : Papirus-Dark avec des dossiers sauge
 if [[ -d /usr/share/icons/Papirus-Dark ]]; then
   python3 -I "$ROOT/src/icons/make-icons.py" "$BUILD/icons"
 else

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Génère le thème d'icônes Monbothemesamer : Papirus-Dark dont les couleurs dérivent vers la sauge.
+"""Génère le thème d'icônes Monbothemesamer : Papirus-Dark avec des dossiers sauge.
 
-Usage : make-icons.py <dossier de sortie> [--pull 0.35] [--folder-pull 0.85] [--chroma 0.85]
-  --pull        part de la teinte sauge mélangée à chaque couleur (0 = Papirus d'origine, 1 = tout sauge)
-  --folder-pull même chose pour les dossiers, poussés plus fort pour être vraiment sauge
+Usage : make-icons.py <dossier de sortie> [--pull 0.85] [--chroma 0.85]
+  --pull   part de la teinte sauge mélangée à chaque couleur (0 = Papirus d'origine, 1 = tout sauge)
   --chroma saturation conservée (1 = intacte)
-Les icônes symboliques ne sont pas touchées : GTK et le Shell les recolorent déjà.
+Seuls les dossiers sont recolorés ; toutes les autres icônes restent celles de Papirus.
 """
 import argparse
 import math
@@ -20,6 +19,14 @@ OVERRIDES = Path(__file__).resolve().parent / "overrides"   # SVG perso, copiés
 PAPIRUS = Path("/usr/share/icons/Papirus")
 PAPIRUS_DARK = Path("/usr/share/icons/Papirus-Dark")
 NAME = "Monbothemesamer"
+
+# dossiers, dossier personnel et bureau, mais pas la corbeille ni les favoris
+FOLDER = re.compile(r"(folder.*|user-(.+-)?(home|desktop)(-open)?)\.svg")
+
+# applis absentes de Papirus -> icône Papirus à utiliser
+ALIASES = {
+    "velocitty": "utilities-terminal",   # terminal de Linux Mint 27
+}
 
 HEX = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
 
@@ -105,7 +112,7 @@ def copy_base(out):
 
     index = (PAPIRUS_DARK / "index.theme").read_text()
     index = re.sub(r"^Name=.*$", f"Name={NAME}", index, count=1, flags=re.M)
-    index = re.sub(r"^Comment=.*$", "Comment=Papirus-Dark dérivé vers la sauge", index, count=1, flags=re.M)
+    index = re.sub(r"^Comment=.*$", "Comment=Papirus-Dark avec des dossiers sauge", index, count=1, flags=re.M)
     # sous Mint, Mint-Y fournit les icônes maison absentes de Papirus
     parents = "Mint-Y,Adwaita,hicolor" if Path("/usr/share/icons/Mint-Y").is_dir() else "Adwaita,hicolor"
     index = re.sub(r"^Inherits=.*$", f"Inherits={parents}", index, count=1, flags=re.M)
@@ -117,8 +124,7 @@ def copy_base(out):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out")
-    parser.add_argument("--pull", type=float, default=0.35)
-    parser.add_argument("--folder-pull", type=float, default=0.85)
+    parser.add_argument("--pull", type=float, default=0.85)
     parser.add_argument("--chroma", type=float, default=0.85)
     args = parser.parse_args()
 
@@ -129,17 +135,24 @@ def main():
 
     accent = read_palette()["monbo_accent"]
     drift = make_drift(accent, args.pull, args.chroma)
-    folder_drift = make_drift(accent, args.folder_pull, args.chroma)
     count = 0
-    for svg in out.rglob("*.svg"):
-        if svg.is_symlink() or "symbolic" in svg.parts or svg.name.endswith("-symbolic.svg"):
+    for svg in out.glob("*/places/*.svg"):
+        # certains dossiers de taille sont des liens : ne pas recolorer deux fois
+        if svg.is_symlink() or svg.parent.is_symlink() or svg.parent.parent.is_symlink() or not FOLDER.fullmatch(svg.name):
             continue
         text = svg.read_text(errors="surrogateescape")
-        is_folder = "places" in svg.parts and svg.name.startswith(("folder", "user-"))
-        new = HEX.sub(folder_drift if is_folder else drift, text)
+        new = HEX.sub(drift, text)
         if new != text:
             svg.write_text(new, errors="surrogateescape")
             count += 1
+
+    for apps in out.glob("*/apps"):
+        if apps.is_symlink() or apps.parent.is_symlink():
+            continue
+        for name, target in ALIASES.items():
+            icon = apps / f"{name}.svg"
+            if not icon.exists() and (apps / f"{target}.svg").exists():
+                icon.symlink_to(f"{target}.svg")
 
     # icônes perso : overrides/<taille>/<catégorie>/<nom>.svg
     if OVERRIDES.is_dir():
@@ -151,7 +164,7 @@ def main():
             shutil.copy2(svg, dest)
 
     subprocess.run(["gtk-update-icon-cache", "-q", "-f", str(out)], check=False)
-    print(f"Icônes : {count} SVG recolorés dans {out}")
+    print(f"Icônes : {count} dossiers recolorés dans {out}")
 
 
 if __name__ == "__main__":
